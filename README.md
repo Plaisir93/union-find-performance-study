@@ -66,6 +66,36 @@ Steps 3–5 overwrite `results/`, so copy that folder first to keep earlier resu
 Details: [docs/experimental-design.md](docs/experimental-design.md) ·
 [docs/algorithms.md](docs/algorithms.md)
 
+## Patterns
+
+Each method is the parent-pointer pattern from the course notes. A vertex is its own group at the start (`parent[i] = i`). `find` walks parent links to the root. `union` calls `find` twice and links the roots only when they differ, so Kruskal skips an edge that would close a cycle.
+
+```text
+find(x):
+    while parent[x] != x:
+        x = parent[x]
+    return x
+
+union(a, b):
+    ra, rb = find(a), find(b)
+    if ra == rb: return false          # same group, skip the edge
+    link ra and rb by the rule below
+    return true
+```
+
+The four Union-Find files differ only in that link, and in whether `find` flattens the path:
+
+| Version | File | Link rule |
+|---|---|---|
+| No tricks | `src/union_find/basic.py` | Hang root `a` under root `b`. |
+| Rank only | `src/union_find/union_by_rank.py` | Hang the shorter tree under the taller one. Equal rank: hang `b` under `a` and add 1 to `rank[a]`. |
+| Compression only | `src/union_find/path_compression.py` | Same link as no tricks. After `find` reaches the root, point every vertex on the path at that root. |
+| Both | `src/union_find/optimized.py` | Rank link and path compression together. |
+
+Kruskal sorts the edges by cost, keeps an edge only when `union` returns true, and stops at `n - 1` kept edges. Prim grows a tree with a binary heap, skips a heap entry whose vertex is already in the tree, and restarts at the next unvisited vertex when the graph is disconnected. Both then return the same total cost.
+
+The sort is `O(m log m)`. With no tricks, each `find` can walk a chain, so the Union-Find loop is `O(m' n)`. Rank or compression alone brings that walk down to `O(log n)`. With both tricks the walk is `O(α(n))` and is absorbed by the sort, so Kruskal is `O(m log m)`. Prim is `O(m log n)`. Here `m'` is the number of edges examined before the early stop, and `α(n) ≤ 4` for every graph in this study.
+
 ## Repository structure
 
 ```text
