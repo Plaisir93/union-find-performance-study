@@ -1,7 +1,7 @@
 """Timing harness. Run:
 
-    python experiments.py                       # geometric graphs only
-    python experiments.py --snap data/*.txt.gz  # also SNAP graphs
+    python -m experiments.benchmark                       # geometric graphs only
+    python -m experiments.benchmark --snap data/*.txt.gz  # also SNAP graphs
 
 Writes results/geometric.csv, results/snap.csv. Then run plots.py.
 
@@ -17,13 +17,12 @@ import os
 import statistics
 import time
 
-from graphs import load_snap, random_geometric_graph
-from mst import build_adjacency, kruskal, kruskal_presorted, prim
-from unionfind import UF_VERSIONS
+from src.graph_generator import load_snap, random_geometric_graph
+from src.kruskal import kruskal, kruskal_presorted
+from src.prim import build_adjacency, prim
+from src.union_find import UF_VERSIONS
+from experiments.config import SIZES, GRAPHS_PER_SIZE, RUNS
 
-SIZES = [500, 1000, 2000, 5000, 10000, 20000]
-GRAPHS_PER_SIZE = 3
-RUNS = 5
 
 
 def median_time(fn):

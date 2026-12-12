@@ -1,5 +1,5 @@
 """Make the plots and a summary table from results/geometric.csv.
-Run:  python plots.py      (after experiments.py)
+Run:  python -m experiments.plots      (after python -m experiments.benchmark)
 Outputs go to results/.
 """
 import csv

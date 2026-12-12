@@ -1,4 +1,4 @@
-"""Correctness checks. Run:  python test_correctness.py
+"""Correctness checks. Run:  python -m experiments.correctness_tests
 
 1. Hand-built graph whose MST cost we know by hand.
 2. Random graphs: all 4 Kruskal versions and Prim give the same total cost,
@@ -6,9 +6,10 @@
 """
 import random
 
-from graphs import random_geometric_graph
-from mst import build_adjacency, kruskal, prim
-from unionfind import UF_VERSIONS
+from src.graph_generator import random_geometric_graph
+from src.kruskal import kruskal
+from src.prim import build_adjacency, prim
+from src.union_find import UF_VERSIONS
 
 
 def check_hand_built():
