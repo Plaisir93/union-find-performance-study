@@ -1,278 +1,116 @@
-﻿# Union-Find Performance Study
+# Union-Find Performance Study
 
-## COMP 7010 - Group 3
+**COMP 7010 Advanced Algorithms, Fall 2026 · Group 3**
+Minh Hoang, Charles Pierre Plaisir, Edwin Lemus
 
-**Research Title:** How much does union by rank and path
-compression speed up Kruskal's algorithm?
+**Question:** How much do union by rank and path compression speed up Kruskal's
+minimum spanning tree algorithm, and how does Kruskal then compare with Prim?
 
-## Overview
+**Answer in one line:** both tricks keep every `find` at about one parent step.
+That makes Kruskal 12× faster on a 20,000-vertex geometric graph and 60–139× faster
+on three real SNAP networks. With both tricks, Kruskal runs at about the same speed as Prim.
 
-This experimental research project investigates the performance
-impact of Union-Find optimizations in Kruskal's minimum spanning
-tree (MST) algorithm and compares its performance with Prim's
-algorithm using a binary heap.
+## Reproduce the main plot (one command)
 
-The evaluation uses synthetic random geometric graphs and
-real-world graph datasets from the Stanford Network Analysis
-Project (SNAP).
+From the repository root, after installing the requirements:
 
-## Research Questions
-
-1. As graph size increases, how much do union by rank and path
-   compression reduce Kruskal's execution time and the average
-   number of parent-pointer traversals per find operation?
-
-2. How does Kruskal's algorithm with both optimizations compare
-   with Prim's algorithm using a binary heap?
-
-## Algorithm Implementations
-
-| Algorithm | Union by rank | Path compression |
-|---|---|---|
-| Kruskal - Naive | No | No |
-| Kruskal - Rank only | Yes | No |
-| Kruskal - Compression only | No | Yes |
-| Kruskal - Combined | Yes | Yes |
-| Prim - Binary heap | N/A | N/A |
-
-See [Algorithm Documentation](docs/algorithms.md) for implementation
-details and theoretical complexity.
-
-## Repository Structure
-
-```text
-union-find-performance-study/
-|
-|-- data/
-|   |-- README.md
-|   |-- ca-GrQc.txt.gz
-|   |-- ca-HepTh.txt.gz
-|   `-- facebook_combined.txt.gz
-|
-|-- docs/
-|   |-- algorithms.md
-|   |-- experimental-design.md
-|   |-- project-proposal.md
-|   `-- references.md
-|
-|-- experiments/
-|   |-- benchmark.py
-|   |-- config.py
-|   |-- correctness_tests.py
-|   `-- plots.py
-|
-|-- results/
-|   |-- find_path.png
-|   |-- geometric.csv
-|   |-- runtime.png
-|   |-- snap.csv
-|   |-- summary.md
-|   `-- uf_only.png
-|
-|-- src/
-|   |-- graph_generator.py
-|   |-- kruskal.py
-|   |-- prim.py
-|   `-- union_find/
-|       |-- __init__.py
-|       |-- basic.py
-|       |-- optimized.py
-|       |-- path_compression.py
-|       `-- union_by_rank.py
-|
-|-- tests/
-|   |-- test_kruskal.py
-|   |-- test_prim.py
-|   `-- test_union_find.py
-|
-|-- .gitignore
-|-- LICENSE
-|-- README.md
-`-- requirements.txt
+```bash
+python3 -m experiments.benchmark && python3 -m experiments.plots
 ```
+
+This runs all 18 geometric graphs (n = 500 to 20,000, 3 graphs per size, 5 runs each),
+then writes `results/find_path.png` (the main plot), `results/runtime.png`,
+`results/uf_only.png` and `results/summary.md`. It takes about 2–3 minutes on a laptop.
+
+> On macOS and Linux use `python3`. On Windows use `python` or `py`.
 
 ## Installation
 
-### Prerequisites
-
-- Python 3.9 or newer is the compatibility target.
-- Git.
-- pip.
-
-The original project was developed using Python 3.9.
-The reorganized implementation has been tested using Python 3.14.7.
-
-Python 3.9 syntax compatibility has been verified.
-Runtime compatibility with older Python versions remains to be tested.
-
-A currently supported Python version is recommended for new installations.
-
-### Clone the repository
+Requires Python 3.9 or newer (tested with Python 3.14).
 
 ```bash
 git clone https://github.com/Plaisir93/union-find-performance-study.git
 cd union-find-performance-study
+python3 -m pip install -r requirements.txt
 ```
 
-### Install dependencies
+Matplotlib is used for the plots, and NetworkX only to check our MST costs.
+All algorithms use Python's standard library only.
 
-```bash
-python -m pip install -r requirements.txt
+## Running everything
+
+Run every command from the repository root.
+
+| Step | Command | What it does |
+|---|---|---|
+| 1. Unit tests | `python3 -m unittest discover -s tests -v` | 19 tests for Union-Find, Kruskal and Prim |
+| 2. Correctness checks | `python3 -m experiments.correctness_tests` | Hand-built graph + 20 random graphs checked against NetworkX |
+| 3. Geometric experiments | `python3 -m experiments.benchmark` | Writes `results/geometric.csv` |
+| 4. Add SNAP experiments | `python3 -m experiments.benchmark --snap data/facebook_combined.txt.gz data/ca-GrQc.txt.gz data/ca-HepTh.txt.gz` | Also writes `results/snap.csv` |
+| 5. Plots and summary | `python3 -m experiments.plots` | Writes the three PNG plots and `results/summary.md` |
+
+For a quick test run, add `--sizes 500` to step 3 or 4.
+Steps 3–5 overwrite `results/`, so copy that folder first to keep earlier results.
+
+## What is measured
+
+- **Five methods:** Kruskal with four Union-Find versions (no tricks, rank only,
+  compression only, both) and Prim with a binary heap.
+- **Times:** full Kruskal (sort + Union-Find), the Union-Find loop alone on pre-sorted
+  edges, and Prim. Each is the median of 5 runs, timed with `time.perf_counter()`
+  after the graph is in memory.
+- **Find path length:** average parent steps per `find`.
+- **Correctness:** a result is kept only if all five methods return the same total
+  MST (or spanning forest) cost.
+
+Details: [docs/experimental-design.md](docs/experimental-design.md) ·
+[docs/algorithms.md](docs/algorithms.md)
+
+## Repository structure
+
+```text
+src/
+  union_find/          four Union-Find versions (basic, union_by_rank,
+                       path_compression, optimized)
+  kruskal.py           Kruskal (any Union-Find version) + pre-sorted variant
+  prim.py              lazy Prim with a binary heap
+  graph_generator.py   random geometric graphs + SNAP loader
+experiments/
+  benchmark.py         timing harness
+  config.py            sizes, graphs per size, runs
+  correctness_tests.py correctness checks
+  plots.py             plots + summary table
+tests/                 19 unit tests
+data/                  SNAP datasets (see data/README.md)
+results/               CSV results, plots, summary
+docs/                  proposal, algorithms, experimental design, references
 ```
 
-The requirements file uses Python-version-specific dependency
-selections.
+## Data
 
-External libraries:
+The geometric graphs are generated with fixed seeds, so every run gets the same graphs.
 
-- Matplotlib: experimental charts and visualizations.
-- NetworkX: independent correctness validation.
+The three real graphs come from the Stanford Large Network Dataset Collection (SNAP),
+and are included in `data/` so you don't need to download them:
 
-The core algorithm implementations use Python's standard library.
+| Dataset | Vertices | Edges used | Source |
+|---|---|---|---|
+| ego-Facebook | 4,039 | 88,234 | [snap.stanford.edu/data/ego-Facebook.html](https://snap.stanford.edu/data/ego-Facebook.html) |
+| ca-GrQc | 5,242 | 14,484 | [snap.stanford.edu/data/ca-GrQc.html](https://snap.stanford.edu/data/ca-GrQc.html) |
+| ca-HepTh | 9,877 | 25,973 | [snap.stanford.edu/data/ca-HepTh.html](https://snap.stanford.edu/data/ca-HepTh.html) |
 
-## Running the Project
+The loader removes duplicate edges and self-loops (12 in ca-GrQc, 25 in ca-HepTh) and
+gives each edge a random cost with a fixed seed. Citation: J. Leskovec and A. Krevl,
+*SNAP Datasets: Stanford Large Network Dataset Collection*, 2014.
 
-Execute the following commands from the repository root.
+## Results
 
-### 1. Run automated unit tests
+The CSV files and plots in `results/` are the ones used in our report and slides.
+They were produced on a MacBook Air with Python 3.14. Your absolute times will differ,
+but the ratios between methods should be similar.
 
-```bash
-python -m unittest discover -s tests -v
-```
-
-### 2. Run experimental correctness checks
-
-```bash
-python -m experiments.correctness_tests
-```
-
-These checks evaluate a hand-built graph and 20 random graphs,
-with independent validation using NetworkX when installed.
-
-### 3. Run synthetic graph experiments
-
-```bash
-python -m experiments.benchmark
-```
-
-The default experiment evaluates graph sizes of 500, 1000,
-2000, 5000, 10000, and 20000 vertices.
-
-To evaluate selected graph sizes:
-
-```bash
-python -m experiments.benchmark --sizes 500 1000
-```
-
-### 4. Include real-world SNAP experiments
-
-```bash
-python -m experiments.benchmark --snap data/ca-GrQc.txt.gz data/ca-HepTh.txt.gz data/facebook_combined.txt.gz
-```
-
-The three datasets are included in the repository.
-
-Disconnected graphs are evaluated as minimum spanning forests.
-
-See [Dataset Documentation](data/README.md) for details.
-
-### 5. Generate research visualizations
-
-```bash
-python -m experiments.plots
-```
-
-The benchmark and plotting commands write to the results directory.
-Back up existing results before running new experiments if you
-want to preserve earlier measurements.
-
-## Experimental Methodology
-
-| Parameter | Configuration |
-|---|---|
-| Synthetic graph sizes | 500 to 20000 vertices |
-| Graphs per size | 3 |
-| Synthetic graph instances | 18 |
-| Timing repetitions | 5 |
-| Timing statistic | Median |
-| Union-Find variants | 4 |
-| Comparison algorithm | Prim |
-| Timing mechanism | time.perf_counter() |
-
-The experiments measure:
-
-- Kruskal execution time, including edge sorting.
-- Presorted Kruskal execution time.
-- Prim execution time, excluding adjacency-list construction.
-- Average root-discovery traversals per find operation.
-- Agreement between computed MST or forest costs.
-
-See [Experimental Design](docs/experimental-design.md) for
-measurement procedures, controls, and threats to validity.
-
-## Experimental Results
-
-### Algorithm runtime comparison
-
-![Algorithm Runtime](results/runtime.png)
-
-### Presorted Kruskal comparison
-
-![Union-Find Performance](results/uf_only.png)
-
-### Average parent-pointer traversals per find
-
-![Find Path Length](results/find_path.png)
-
-### Raw measurements and summary
-
-- [Synthetic graph results](results/geometric.csv)
-- [SNAP graph results](results/snap.csv)
-- [Experimental summary](results/summary.md)
-
-The retained results originate from the earlier project
-implementation. They have been preserved during repository
-restructuring.
-
-Execution times may vary across machines, Python versions,
-dependency versions, and operating conditions.
-
-## Correctness Validation
-
-The reorganized implementation has passed:
-
-- 19 automated unit tests.
-- Hand-built graph correctness checks.
-- 20 random graph comparisons against NetworkX.
-
-These checks provide evidence of correctness for the tested
-inputs but do not constitute a formal proof.
-
-## Research Documentation
-
-| Document | Description |
-|---|---|
-| [Research Proposal](docs/project-proposal.md) | Original research plan and objectives |
-| [Algorithms](docs/algorithms.md) | Algorithm implementations and theoretical complexity |
-| [Experimental Design](docs/experimental-design.md) | Methodology, measurements, and limitations |
-| [Datasets](data/README.md) | Dataset sources and preprocessing |
-| [References](docs/references.md) | Academic and technical references |
-| [Results Summary](results/summary.md) | Recorded experimental findings |
-
-## Reproducibility
-
-The project supports reproducibility through:
-
-- Deterministic random seeds.
-- Centralized experimental configuration.
-- Version-specific dependency requirements.
-- Included real-world datasets.
-- Automated correctness checks.
-- Retained experimental measurements and visualizations.
-
-Identical execution times across different environments
-are not guaranteed.
+![Average find path length](results/find_path.png)
 
 ## License
 
-See the [LICENSE](LICENSE) file for licensing information.
+See [LICENSE](LICENSE).
